@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+  <title>Trivia Game</title>
+  <style>
+    body {
+      background: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    canvas {
+      background: white;
+      border: 4px solid #444;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <script>
+    const questions = [
+      { question: 'What is the capital of Texas?', options: ['Dallas', 'Austin', 'Houston', 'San Antonio'], answer: 1 },
+      { question: 'Which planet is known as the Red Planet?', options: ['Earth', 'Venus', 'Mars', 'Jupiter'], answer: 2 },
+      { question: "Who wrote 'To Kill a Mockingbird'?", options: ['Harper Lee', 'Mark Twain', 'Ernest Hemingway', 'J.K. Rowling'], answer: 0 },
+      { question: 'What year did the United States land on the moon?', options: ['1965', '1969', '1972', '1959'], answer: 1 }
+    ];
+
+    let currentQuestion = 0, score = 0, highScore = 0, animationFrame = 0;
+    let showAnimation = false, isCorrect = false, scoreFlashColor = '#000', flashFrames = 0;
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 800; canvas.height = 600;
+    document.body.appendChild(canvas);
+
+    const correctSound = new Audio('https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg');
+    const wrongSound = new Audio('https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg');
+
+    function drawScoreboard() {
+      ctx.save();
+      ctx.font = '20px Arial';
+      ctx.fillStyle = scoreFlashColor;
+      ctx.fillText(`Score: ${score}`, 650, 40);
+      ctx.fillStyle = highScore === score && score > 0 ? 'gold' : '#555';
+      ctx.fillText(`High Score: ${highScore}`, 650, 70);
+      ctx.restore();
+    }
+
+    function drawQuestion() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.font = '24px Arial'; ctx.fillStyle = '#333';
+      ctx.fillText(`Question ${currentQuestion + 1} of ${questions.length}`, 50, 50);
+      ctx.fillText(questions[currentQuestion].question, 50, 100);
+      questions[currentQuestion].options.forEach((opt, i) => ctx.fillText(`${i + 1}. ${opt}`, 70, 160 + i * 40));
+      ctx.fillText('Press 1, 2, 3, or 4 to answer.', 50, 400);
+      drawScoreboard();
+    }
+
+    function drawAnimation() {
+      if (!showAnimation) return;
+      ctx.save(); ctx.font = 'bold 48px Arial'; ctx.textAlign = 'center';
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.globalAlpha = 1 - animationFrame / 30;
+      ctx.fillStyle = isCorrect ? 'green' : 'red';
+      ctx.fillText(isCorrect ? '✅ Correct!' : '❌ Wrong!', 0, 0);
+      ctx.restore();
+      animationFrame++;
+      if (animationFrame < 30) requestAnimationFrame(drawAnimation);
+      else { showAnimation = false; animationFrame = 0; currentQuestion < questions.length - 1 ? (currentQuestion++, drawQuestion()) : endGame(); }
+    }
+
+    function flashScore(color) {
+      scoreFlashColor = color; flashFrames = 10; updateFlash();
+    }
+
+    function updateFlash() {
+      if (flashFrames > 0) {
+        flashFrames--; scoreFlashColor = flashFrames % 2 ? (isCorrect ? 'green' : 'red') : '#000';
+        drawQuestion(); requestAnimationFrame(updateFlash);
+      } else { scoreFlashColor = '#000'; drawQuestion(); }
+    }
+
+    document.addEventListener('keydown', e => {
+      const key = parseInt(e.key);
+      if (key >= 1 && key <= 4 && !showAnimation) {
+        isCorrect = key - 1 === questions[currentQuestion].answer;
+        if (isCorrect) { score++; correctSound.play(); flashScore('green'); }
+        else { wrongSound.play(); flashScore('red'); }
+        showAnimation = true; drawAnimation();
+      }
+    });
+
+    function endGame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.font = '36px Arial'; ctx.fillStyle = '#000';
+      ctx.fillText(`🎉 Game Over! Your score: ${score} / ${questions.length}`, 100, 250);
+      if (score > highScore) { highScore = score; ctx.fillStyle = 'green'; ctx.fillText('🏆 New High Score!', 100, 300); }
+      ctx.fillStyle = '#000'; ctx.fillText('Press R to restart.', 100, 350);
+    }
+
+    document.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r' && currentQuestion >= questions.length) { currentQuestion = 0; score = 0; drawQuestion(); } });
+    drawQuestion();
+  </script>
+</body>
+</html>
